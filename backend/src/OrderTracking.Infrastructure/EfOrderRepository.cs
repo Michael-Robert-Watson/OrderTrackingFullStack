@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using OrderTracking.Application;
+using OrderTracking.Application.Interface;
 using OrderTracking.Domain;
 
 namespace OrderTracking.Infrastructure;

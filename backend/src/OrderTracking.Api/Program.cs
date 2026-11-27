@@ -2,8 +2,13 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderTracking.Application;
+using OrderTracking.Application.Interface;
+using OrderTracking.Application.Repository;
+using OrderTracking.Application.Service;
 using OrderTracking.Domain;
 using OrderTracking.Infrastructure;
+using OrderTracking.Infrastructure.Dto;
+using OrderTracking.Infrastructure.Interface;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -102,9 +107,9 @@ app.MapPatch("/api/orders/{id:guid}/status", async (Guid id, [FromBody] UpdateSt
 }).WithName("UpdateOrderStatus")
 .WithOpenApi();
 
-app.MapGet("/api/products", async (OrderDbContext db, CancellationToken ct) =>
+app.MapGet("/api/products", async (ProductService service, CancellationToken ct) =>
 {
-    var products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync(ct);
+    var products = await service.GetProductsAsync();
     return Results.Ok(products);
 }).WithName("GetProducts")
 .WithOpenApi();
@@ -117,38 +122,20 @@ app.MapGet("/api/orders/recent", async (OrderService service, CancellationToken 
 .WithName("GetRecentOrders")
 .WithOpenApi();
 
-app.MapGet("/api/customers", async (string? search, OrderDbContext db, CancellationToken ct) =>
+app.MapGet("/api/customers", async (string? search, ICustomerService service, CancellationToken ct) =>
 {
-    var query = db.Customers.AsNoTracking();
-
-    if (!string.IsNullOrWhiteSpace(search))
-    {
-        var term = search.Trim().ToLower();
-        query = query.Where(c => c.Name.ToLower().Contains(term) || c.Email.ToLower().Contains(term));
-    }
-
-    var results = await query.OrderBy(c => c.Name).Take(25).ToListAsync(ct);
-    return Results.Ok(results);
+    var customers = await service.GetCustomers(search, 25, ct);
+    return Results.Ok(customers);
 })
 .WithName("GetCustomers")
 .WithOpenApi();
 
-
-app.MapPost("/api/customers", async ([FromBody] CreateCustomerRequest req, OrderDbContext db, CancellationToken ct) =>
+app.MapPost("/api/customers", async ([FromBody] CreateCustomerRequest req, ICustomerService service, CancellationToken ct) =>
 {
-    var normalizedEmail = req.Email.Trim().ToLowerInvariant();
-    var existing = await db.Customers.FirstOrDefaultAsync(c => c.Email == normalizedEmail, ct);
-    if (existing is not null)
-        return Results.Conflict(new ProblemDetails { Status = 409, Title = "Duplicate Customer", Detail = "A customer with this email already exists." });
-
-    var customer = new Customer(req.Name, req.Email);
-    await db.Customers.AddAsync(customer, ct);
-    await db.SaveChangesAsync(ct);
-
+    var customer = await service.CreateCustomerAsync(req, ct);
     return Results.Created($"/api/customers/{customer.Id}", customer);
 })
 .WithName("CreateCustomer")
 .WithOpenApi();
-
 
 app.Run();

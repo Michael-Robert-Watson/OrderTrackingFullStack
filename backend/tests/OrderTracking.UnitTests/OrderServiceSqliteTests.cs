@@ -1,7 +1,12 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using OrderTracking.Application;
+using OrderTracking.Application.Repository;
+using OrderTracking.Application.Service;
 using OrderTracking.Infrastructure;
+using OrderTracking.Infrastructure.Dto;
+using OrderTracking.Infrastructure.Interface;
 using Xunit;
 
 namespace OrderTracking.UnitTests;
@@ -25,9 +30,10 @@ public class OrderServiceSqliteTests : IDisposable
         _dbContext.Database.EnsureCreated();
 
         var repo = new EfOrderRepository(_dbContext);
-        var productRepo = new EfProductRepository(_dbContext);
+        var productService = new ProductService(new EfProductRepository(_dbContext));
         var customerRepo = new EfCustomerRepository(_dbContext);
-        _service = new OrderService(repo, productRepo, customerRepo);
+        var customerService = Substitute.For<ICustomerService>();
+        _service = new OrderService(repo, productService, customerService);
     }
 
     [Fact]
