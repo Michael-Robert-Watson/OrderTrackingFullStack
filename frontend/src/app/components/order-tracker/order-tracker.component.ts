@@ -34,7 +34,9 @@ import { Order, OrderStatus, VALID_NEXT_STATUSES } from '../../models/order.mode
             <div>
               <div class="muted">Order ID</div>
               <strong>{{ order.id }}</strong>
-              <div class="muted" style="margin-top: 0.35rem;">Customer: <strong>{{ order.customerReference }}</strong></div>
+              <div class="muted" style="margin-top: 0.35rem;">Customer: <strong>{{ order.customer.name }}</strong></div>
+              <div class="muted" style="margin-top: 0.35rem;">Notes: <strong>{{ order.notes }}</strong></div>
+              <div class="muted" style="margin-top: 0.35rem;">Currency: <strong>{{ order.currency }}</strong></div>
             </div>
             <div style="text-align: right;">
               <span class="badge badge-{{ order.currentStatus }}">{{ order.currentStatus }}</span>

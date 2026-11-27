@@ -6,11 +6,30 @@ public class OrderService
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
+    private readonly ICustomerRepository _customerRepository;
 
-    public OrderService(IOrderRepository orderRepository, IProductRepository productRepository)
+    public OrderService(
+        IOrderRepository orderRepository,
+        IProductRepository productRepository,
+        ICustomerRepository customerRepository)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
+        _customerRepository = customerRepository;
+    }
+
+    public async Task<IReadOnlyList<Customer>> SearchCustomersAsync(string? search, CancellationToken ct = default) =>
+        await _customerRepository.SearchAsync(search, 25, ct);
+
+    public async Task<Customer> CreateCustomerAsync(CreateCustomerRequest request, CancellationToken ct = default)
+    {
+        var existing = await _customerRepository.GetByEmailAsync(request.Email, ct);
+        if (existing is not null)
+            throw new InvalidOperationException($"A customer with email '{request.Email}' already exists.");
+
+        var customer = new Customer(request.Name, request.Email);
+        await _customerRepository.AddAsync(customer, ct);
+        return customer;
     }
 
     public async Task<Order> IntakeOrderAsync(CreateOrderRequest request, CancellationToken ct = default)
@@ -20,6 +39,9 @@ public class OrderService
             var existing = await _orderRepository.GetByIdempotencyKeyAsync(request.IdempotencyKey, ct);
             if (existing is not null) return existing;
         }
+
+        var customer = await _customerRepository.GetByIdAsync(request.CustomerId, ct)
+            ?? throw new KeyNotFoundException($"Customer {request.CustomerId} not found.");
 
         if (request.Items is null || request.Items.Count == 0)
             throw new InvalidOperationException("An order must contain at least one item.");
@@ -40,10 +62,10 @@ public class OrderService
             return new OrderItem(product.Sku, product.Name, i.Quantity, product.UnitPrice);
         });
 
-        var order = new Order(request.CustomerReference, domainItems);
+        var order = new Order(customer.Id, request.Currency, request.Notes, domainItems);
         await _orderRepository.AddAsync(order, request.IdempotencyKey, ct);
 
-        return order;
+        return (await _orderRepository.GetByIdAsync(order.Id, ct))!;
     }
 
     public async Task<Order?> GetTrackingAsync(Guid orderId, CancellationToken ct = default) =>

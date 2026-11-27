@@ -9,7 +9,7 @@ public class OrderDomainTests
     public void NewOrder_ShouldInitializeWithCreatedStatus_AndAuditEntry()
     {
         var items = new[] { new OrderItem("SKU-001", "Lexis+ Legal Research", 2, 150m) };
-        var order = new Order("CUST-99", items);
+        var order = new Order(Guid.NewGuid(), string.Empty, string.Empty, items);
 
         Assert.Equal(OrderStatus.Created, order.CurrentStatus);
         Assert.Equal(300m, order.TotalAmount);
@@ -20,7 +20,7 @@ public class OrderDomainTests
     public void UpdateStatus_InvalidTransition_ThrowsInvalidOperationException()
     {
         var items = new[] { new OrderItem("SKU-001", "Subscription", 1, 100m) };
-        var order = new Order("CUST-99", items);
+        var order = new Order(Guid.NewGuid(), string.Empty, string.Empty, items);
 
         Assert.Throws<InvalidOperationException>(() => order.UpdateStatus(OrderStatus.Delivered));
     }
@@ -29,7 +29,7 @@ public class OrderDomainTests
     public void UpdateStatus_ValidLifecycle_RecordsFullAuditTrail()
     {
         var items = new[] { new OrderItem("SKU-001", "Subscription", 1, 100m) };
-        var order = new Order("CUST-99", items);
+        var order = new Order(Guid.NewGuid(), string.Empty, string.Empty, items);
 
         order.UpdateStatus(OrderStatus.Validated, "Payment cleared");
         order.UpdateStatus(OrderStatus.Processing, "Provisioning account");

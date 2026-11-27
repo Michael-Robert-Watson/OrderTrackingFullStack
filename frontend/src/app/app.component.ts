@@ -43,7 +43,7 @@ import { Order } from './models/order.model';
                 @for (order of recentOrders(); track order.id) {
                   <tr>
                     <td>
-                      <strong>{{ order.customerReference }}</strong>
+                      <strong>{{ order.customer.name }}</strong>
                       <div class="id-sub">{{ order.id }}</div>
                     </td>
                     <td><span class="badge badge-{{ order.currentStatus }}">{{ order.currentStatus }}</span></td>

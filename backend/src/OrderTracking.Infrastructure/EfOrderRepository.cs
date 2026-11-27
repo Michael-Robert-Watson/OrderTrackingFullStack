@@ -11,7 +11,7 @@ public class EfOrderRepository : IOrderRepository
     public EfOrderRepository(OrderDbContext db) => _db = db;
 
     public async Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await _db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct);
+        await _db.Orders.Include(c=>c.Customer).FirstOrDefaultAsync(o => o.Id == id, ct);
 
     public async Task<Order?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken ct = default) =>
         await _db.Orders.FirstOrDefaultAsync(
@@ -43,13 +43,11 @@ public class EfOrderRepository : IOrderRepository
 
     public async Task<IReadOnlyList<Order>> GetRecentOrdersAsync(int count = 20, CancellationToken ct = default)
     {
-        var orders = await _db.Orders
-            .AsNoTracking()
-            .ToListAsync(ct);
-
-        return orders
+        return await _db.Orders
             .OrderByDescending(o => o.CreatedAt)
+            .Include(c => c.Customer)
+            .AsNoTracking()
             .Take(count)
-            .ToList();
+            .ToListAsync(ct);
     }
 }

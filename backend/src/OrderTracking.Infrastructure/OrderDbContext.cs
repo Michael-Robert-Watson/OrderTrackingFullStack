@@ -9,18 +9,42 @@ public class OrderDbContext : DbContext
 
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<Customer> Customers => Set<Customer>();
+
     public OrderDbContext(DbContextOptions<OrderDbContext> options) : base(options) { }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Customer>(builder =>
+        {
+            builder.HasKey(c => c.Id);
+            builder.Property(c => c.Name).IsRequired().HasMaxLength(150);
+            builder.Property(c => c.Email).IsRequired().HasMaxLength(200);
+            builder.HasIndex(c => c.Email).IsUnique();
+
+            builder.HasData(
+                new { Id = Guid.Parse("11111111-1111-1111-1111-111111111111"), Name = "Webber Wentzel Legal", Email = "procurement@example.com" },
+                new { Id = Guid.Parse("22222222-2222-2222-2222-222222222222"), Name = "Bowmans Corporate", Email = "orders@example.com" },
+                new { Id = Guid.Parse("33333333-3333-3333-3333-333333333333"), Name = "ENSafrica Chambers", Email = "billing@example.com" }
+            );
+        }); 
+        
         modelBuilder.Entity<Order>(builder =>
         {
             builder.HasKey(o => o.Id);
-            builder.Property(o => o.CustomerReference).IsRequired().HasMaxLength(100);
+            builder.Property(o => o.CustomerId).IsRequired();
             builder.Property(o => o.CurrentStatus).HasConversion<string>().IsRequired();
+            builder.Property(o => o.Currency).IsRequired().HasMaxLength(3);
+            builder.Property(o => o.Notes).HasMaxLength(1000);
+            builder.Property(o => o.CreatedAt);
 
             builder.Property<string?>("IdempotencyKey").HasMaxLength(100);
             builder.HasIndex("IdempotencyKey").IsUnique();
+
+            builder.HasOne(o => o.Customer)
+           .WithMany()
+           .HasForeignKey(o => o.CustomerId)
+           .OnDelete(DeleteBehavior.Restrict);
 
             builder.OwnsMany(o => o.Items, item =>
             {

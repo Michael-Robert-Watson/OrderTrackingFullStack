@@ -7,9 +7,40 @@ export type OrderStatus =
   | 'Cancelled';
 
 export interface CreateOrderRequest {
-  customerReference: string;
+  customerId: string;
+  currency: string;
+  notes?: string | null;
   idempotencyKey?: string;
   items: CreateOrderItemDto[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface OrderResponse {
+  id: string;
+  customerId: string;
+  customer: Customer;
+  currency: string;
+  notes?: string | null;
+  currentStatus: string;
+  createdAt: string;
+  totalAmount: number;
+  items?: {
+    sku: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+  history: {
+    status: string;
+    changedAt: string;
+    notes?: string;
+  }[];
 }
 
 export interface UpdateStatusRequest {
@@ -33,11 +64,14 @@ export interface StatusHistoryEntry {
 
 export interface Order {
   id: string;
-  customerReference: string;
+  customerId: string;
+  customer: Customer;
   currentStatus: OrderStatus;
   createdAt: string;
   items: OrderItem[];
   history: StatusHistoryEntry[];
+  notes?: string | null;
+  currency: string;
   totalAmount: number;
 }
 

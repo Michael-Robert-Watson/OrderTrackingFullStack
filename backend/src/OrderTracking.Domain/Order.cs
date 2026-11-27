@@ -5,31 +5,39 @@ public class Order
     private readonly List<OrderItem> _items = new();
     private readonly List<StatusHistoryEntry> _history = new();
 
-    public Guid Id { get; private set; }
-    public string CustomerReference { get; private set; } = string.Empty;
+    public Guid Id { get; }
+    public string Currency { get; }
+    public string? Notes { get; }
     public OrderStatus CurrentStatus { get; private set; }
-    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTime CreatedAt { get; }
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
     public IReadOnlyCollection<StatusHistoryEntry> History => _history.AsReadOnly();
     public decimal TotalAmount => _items.Sum(i => i.LineTotal);
 
-    private Order() { }
+    private Order() { } // Required by EF Core
 
-    public Order(string customerReference, IEnumerable<OrderItem> items)
+    public Guid CustomerId { get; private set; }
+    public Customer? Customer { get; private set; }
+
+    public Order(Guid customerId, string currency, string? notes, IEnumerable<OrderItem> items)
     {
-        if (string.IsNullOrWhiteSpace(customerReference))
-            throw new ArgumentException("Customer reference is required.", nameof(customerReference));
+        if (customerId == Guid.Empty)
+            throw new ArgumentException("A valid customer must be selected.", nameof(customerId));
+        if (string.IsNullOrWhiteSpace(currency) || currency.Trim().Length != 3)
+            throw new ArgumentException("A valid 3-letter ISO currency code is required.", nameof(currency));
 
         var itemList = items?.ToList() ?? throw new ArgumentNullException(nameof(items));
         if (!itemList.Any())
             throw new InvalidOperationException("An order must contain at least one item.");
 
         Id = Guid.NewGuid();
-        CustomerReference = customerReference.Trim();
-        CreatedAt = DateTimeOffset.UtcNow;
+        CustomerId = customerId;
+        Currency = currency.Trim().ToUpperInvariant();
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        CreatedAt = DateTime.UtcNow;
         _items.AddRange(itemList);
 
-        TransitionTo(OrderStatus.Created, "Order intake received.");
+        TransitionTo(OrderStatus.Created, Notes ?? "Order intake received.");
     }
 
     public void UpdateStatus(OrderStatus nextStatus, string? notes = null)

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateOrderRequest, Order, Product, UpdateStatusRequest } from '../models/order.model';
+import { CreateOrderRequest, Customer, Order, Product, UpdateStatusRequest } from '../models/order.model';
 
 @Injectable({ providedIn: 'root' })
 export class OrderService {
@@ -28,4 +28,12 @@ export class OrderService {
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.serviceUrl}/products`);
   }
+
+  searchCustomers(search = ''): Observable<Customer[]> {
+  return this.http.get<Customer[]>(`${this.serviceUrl}/customers`, { params: { search } });
+}
+
+createCustomer(payload: { name: string; email: string }): Observable<Customer> {
+  return this.http.post<Customer>(`${this.serviceUrl}/customers`, payload);
+}
 }

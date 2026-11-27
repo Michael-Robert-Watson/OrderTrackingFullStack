@@ -26,14 +26,15 @@ public class OrderServiceSqliteTests : IDisposable
 
         var repo = new EfOrderRepository(_dbContext);
         var productRepo = new EfProductRepository(_dbContext);
-        _service = new OrderService(repo, productRepo);
+        var customerRepo = new EfCustomerRepository(_dbContext);
+        _service = new OrderService(repo, productRepo, customerRepo);
     }
 
     [Fact]
     public async Task IntakeOrder_WithDuplicateIdempotencyKey_ReturnsOriginalOrder()
     {
         var req = new CreateOrderRequest(
-            "CUST-100",
+            Guid.NewGuid(), string.Empty, string.Empty,
             "idem-key-123",
             new List<CreateOrderItemDto> { new("SKU-A", "Lexis+ Access", 1, 250m) });
 
