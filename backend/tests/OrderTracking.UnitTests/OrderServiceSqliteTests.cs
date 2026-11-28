@@ -17,7 +17,7 @@ public class OrderServiceSqliteTests : IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly OrderDbContext _dbContext;
-    private readonly OrderService _service;
+    private readonly IOrderService _service;
     private IOrderRepository _repo;
     private const string Notes = "notes";
     private const string Currency = "ZAR";
@@ -34,8 +34,8 @@ public class OrderServiceSqliteTests : IDisposable
         _dbContext = new OrderDbContext(options);
         _dbContext.Database.EnsureCreated();
 
-        _repo = Substitute.For<IOrderRepository>();// new EfOrderRepository(_dbContext);
-        var productService = Substitute.For<IProductService>();// new ProductService(new EfProductRepository(_dbContext));
+        _repo = Substitute.For<IOrderRepository>();
+        var productService = Substitute.For<IProductService>();
         Dictionary<string, Product> returnThis = new()
                     {
                         { "SKU-A", new Product("SKU-A", "Lexis+ Access", 250m) }

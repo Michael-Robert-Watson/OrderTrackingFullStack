@@ -146,7 +146,7 @@ import { CreateOrderRequest, Customer, Order, Product } from '../../models/order
       <form [formGroup]="orderForm" (ngSubmit)="onSubmit()">
         <div class="grid-2">
           <div class="field">
-            <label for="idempotencyKey">Idempotency Key (Optional)</label>
+            <label for="idempotencyKey">Idempotency Key</label>
             <div class="inline-group">
               <input
                 id="idempotencyKey"
@@ -380,6 +380,7 @@ export class OrderCaptureComponent implements OnInit {
         this.orderCreated.emit(order);
         this.orderForm.reset({ customerId: '', idempotencyKey: '', currency: 'ZAR' });
         this.items.clear();
+        this.selectedCustomer.set(null);
         this.items.push(this.createItemGroup());
       },
       error: (err) => {

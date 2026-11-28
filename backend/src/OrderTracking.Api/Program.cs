@@ -38,7 +38,9 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
 builder.Services.AddScoped<IProductRepository, EfProductRepository>();
 builder.Services.AddScoped<ICustomerRepository, EfCustomerRepository>();
-builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
 
@@ -47,6 +49,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
     db.Database.EnsureCreated();
 }
+
+app.UseCors("AngularDev");
 
 app.UseExceptionHandler(exceptionApp =>
 {
@@ -76,15 +80,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("AngularDev");
-
-app.MapGet("/api/orders", async (OrderService service, CancellationToken ct) =>
+app.MapGet("/api/orders", async (IOrderService service, CancellationToken ct) =>
 {
     var orders = await service.GetRecentOrdersAsync(25, ct);
     return Results.Ok(orders);
 });
 
-app.MapPost("/api/orders", async ([FromBody] CreateOrderRequest req, OrderService service, CancellationToken ct) =>
+app.MapPost("/api/orders", async ([FromBody] CreateOrderRequest req, IOrderService service, CancellationToken ct) =>
 {
     var order = await service.IntakeOrderAsync(req, ct);
     return Results.Created($"/api/orders/{order.Id}", order);
@@ -92,7 +94,7 @@ app.MapPost("/api/orders", async ([FromBody] CreateOrderRequest req, OrderServic
 .WithName("CreateOrder")
 .WithOpenApi();
 
-app.MapGet("/api/orders/{id:guid}", async (Guid id, OrderService service, CancellationToken ct) =>
+app.MapGet("/api/orders/{id:guid}", async (Guid id, IOrderService service, CancellationToken ct) =>
 {
     var order = await service.GetTrackingAsync(id, ct);
     return order is not null ? Results.Ok(order) : Results.NotFound();
@@ -100,21 +102,21 @@ app.MapGet("/api/orders/{id:guid}", async (Guid id, OrderService service, Cancel
     .WithName("GetOrderTracking")
 .WithOpenApi();
 
-app.MapPatch("/api/orders/{id:guid}/status", async (Guid id, [FromBody] UpdateStatusRequest req, OrderService service, CancellationToken ct) =>
+app.MapPatch("/api/orders/{id:guid}/status", async (Guid id, [FromBody] UpdateStatusRequest req, IOrderService service, CancellationToken ct) =>
 {
     var updated = await service.AdvanceOrderStatusAsync(id, req, ct);
     return Results.Ok(updated);
 }).WithName("UpdateOrderStatus")
 .WithOpenApi();
 
-app.MapGet("/api/products", async (ProductService service, CancellationToken ct) =>
+app.MapGet("/api/products", async (IProductService service, CancellationToken ct) =>
 {
     var products = await service.GetProductsAsync();
     return Results.Ok(products);
 }).WithName("GetProducts")
 .WithOpenApi();
 
-app.MapGet("/api/orders/recent", async (OrderService service, CancellationToken ct) =>
+app.MapGet("/api/orders/recent", async (IOrderService service, CancellationToken ct) =>
 {
     var orders = await service.GetRecentOrdersAsync();
     return Results.Ok(orders);

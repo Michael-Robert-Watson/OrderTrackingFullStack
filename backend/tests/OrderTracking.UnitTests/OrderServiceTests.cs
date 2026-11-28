@@ -58,8 +58,7 @@ public class OrderServiceTests
 
             // Assert
             Assert.Equal("jane@example.com", result.Email);
-        .
-}
+        }
         catch (Exception ex)
         {
 

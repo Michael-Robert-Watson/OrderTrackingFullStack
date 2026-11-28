@@ -1,6 +1,6 @@
 ﻿using OrderTracking.Domain;
 
-namespace OrderTracking.Application;
+namespace OrderTracking.Application.Interface;
 
 public interface ICustomerRepository
 {
